@@ -1,0 +1,273 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.quiz-wrap { padding: 1.5rem 1rem 3rem; max-width: 680px; margin: 0 auto; }
+.header { margin-bottom: 2rem; text-align: center; }
+.header h1 { font-size: 26px; font-weight: 500; color: var(--color-text-primary); }
+.header p { font-size: 16px; color: var(--color-text-secondary); margin-top: 6px; }
+.progress-bar { height: 6px; background: var(--color-border-tertiary); border-radius: 3px; margin-top: 18px; }
+.progress-fill { height: 6px; background: #7F77DD; border-radius: 3px; transition: width 0.4s; }
+.score-bar { display: flex; gap: 12px; margin-top: 14px; justify-content: center; }
+.score-pill { font-size: 14px; padding: 4px 14px; border-radius: 20px; font-weight: 500; }
+.score-correct { background: #d4edda; color: #1a6b30; }
+.score-wrong { background: #f8d7da; color: #8b1a1a; }
+.score-remain { background: var(--color-background-secondary); color: var(--color-text-secondary); }
+.question-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.75rem; margin-bottom: 1.25rem; }
+.q-header { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 1.25rem; }
+.q-num { font-size: 15px; font-weight: 500; color: var(--color-text-secondary); white-space: nowrap; margin-top: 2px; }
+.q-text { font-size: 18px; color: var(--color-text-primary); line-height: 1.55; }
+.q-code { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px 14px; font-family: var(--font-mono); font-size: 13px; color: var(--color-text-primary); margin: 10px 0 14px; overflow-x: auto; white-space: pre; line-height: 1.7; }
+.options { display: flex; flex-direction: column; gap: 8px; }
+.opt { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); cursor: pointer; transition: background 0.15s, border-color 0.15s; font-size: 17px; color: var(--color-text-primary); user-select: none; }
+.opt:hover:not(.locked) { background: var(--color-background-secondary); border-color: var(--color-border-secondary); }
+.opt.correct { background: #d4edda; border-color: #3a9e5f; color: #1a5c2a; font-weight: 500; }
+.opt.wrong { background: #f8d7da; border-color: #d9534f; color: #7a1a1a; font-weight: 500; }
+.opt.reveal { background: #d4edda; border-color: #3a9e5f; color: #1a5c2a; opacity: 0.75; }
+.opt-icon { font-size: 18px; width: 22px; flex-shrink: 0; text-align: center; }
+.explanation { margin-top: 14px; padding: 12px 16px; border-left: 4px solid #7F77DD; background: var(--color-background-secondary); border-radius: 0 var(--border-radius-md) var(--border-radius-md) 0; font-size: 15px; color: var(--color-text-secondary); line-height: 1.7; display: none; }
+.explanation.show { display: block; }
+.result-banner { text-align: center; padding: 2.5rem 1.5rem; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); margin-top: 1.25rem; display: none; }
+.result-banner h2 { font-size: 26px; font-weight: 500; margin-bottom: 10px; }
+.result-banner p { color: var(--color-text-secondary); font-size: 17px; }
+.restart-btn { margin-top: 1.75rem; padding: 12px 32px; border: 1.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: transparent; color: var(--color-text-primary); cursor: pointer; font-size: 16px; }
+.restart-btn:hover { background: var(--color-background-secondary); }
+</style>
+
+<div class="quiz-wrap">
+  <div class="header">
+    <h1>Webfejlesztés — 2022. október 06.</h1>
+    <p>Válassz egy lehetőséget — a program azonnal jelzi a helyes választ.</p>
+    <div class="progress-bar"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+    <div class="score-bar">
+      <span class="score-pill score-correct" id="sc-ok">0 helyes</span>
+      <span class="score-pill score-wrong" id="sc-no">0 helytelen</span>
+      <span class="score-pill score-remain" id="sc-rem">20 maradt</span>
+    </div>
+  </div>
+  <div id="qlist"></div>
+  <div class="result-banner" id="result-banner">
+    <h2 id="result-title"></h2>
+    <p id="result-sub"></p>
+    <button class="restart-btn" onclick="restart()">Újrakezdés</button>
+  </div>
+</div>
+
+<script>
+
+const qs = [
+  {
+    q: "Melyik HTML elemmel tudunk sortörést beszúrni egy bekezdésbe?",
+    opts: ["<lf>", "<br>", "<hr>", "<cr>"],
+    ans: 1,
+    exp: 'A helyes válasz a br (break). A hr (horizontal rule) nem sortörést, hanem egy vízszintes választóvonalat szúr be. Az lf (Line Feed) és cr (Carriage Return) vezérlőkarakterek, de HTML-ben nem használatosak tag-ként.'
+  },
+  {
+    q: "Melyik nem mobilalkalmazásfejlesztési technológia?",
+    opts: ["Java/Swing", "React Native", "Obejctive-C/Swift", "Java/Kotlin"],
+    ans: 0,
+    exp: "A Java/Swing asztali (desktop) grafikus felületek készítésére való. A React Native keresztplatformos mobilfejlesztést tesz lehetővé, míg a Swift és a Kotlin a két nagy mobilplatform (iOS és Android) elsődleges natív nyelvei."
+  },
+  {
+    q: "Melyik tartalomkezelő (CMS) rendszer a felsoroltak közül?",
+    opts: ["Swing", "GitHub", "Joomla", "Angular"],
+    ans: 2,
+    exp: "A Joomla egy klasszikus tartalomkezelő rendszer (CMS). Ezzel szemben a Swing asztali GUI-könyvtár, a GitHub egy verziókezelő platform, az Angular pedig egy frontend keretrendszer."
+  },
+  {
+    q: "A következő felsorolásban népszerű, a JavaScript backend keretrendszerek által használt adatbázis szerverek nevei találhatók. Melyik nem relációs adatbázis-kezelő rendszer?",
+    opts: ["MySQL", "MongoDB", "Oracle Database", "MariaDB"],
+    ans: 1,
+    exp: "A MongoDB egy NoSQL (dokumentumorientált) adatbázis. A MySQL, MariaDB és az Oracle mind relációs (táblázatos) adatbázisok, amelyek az SQL nyelvet használják a lekérdezéshez."
+  },
+  {
+    q: "Melyik osztálytagtípus definícióját olvashatja az alábbiakban?\nOlyan speciális osztályelem, amely bár kifejezésekben és műveletekben mező ill. változó módjára viselkedik, olvasása és írása esetében azonban memóriaterületek közvetlen írása helyett a deklarálásakor meghatározott olvasó (getter) és/vagy író (setter) metódusok kerülnek meghívásra.",
+    opts: ["dinamikus metódus", "statikus metódus", "jellemző", "konstruktor"],
+    ans: 2,
+    exp: "Ez a definíció a 'jellemzőre' (property) vonatkozik, amely logikát (getter/setter) rendel az adathozzáféréshez. A metódusok közvetlen műveletek, a konstruktor pedig csak az objektum példányosításakor fut le."
+  },
+  {
+    q: "Melyik objektum azonosító (konstruktor) hiányzik a kérdőjelek helyén az AJAX technológiát használó JavaScript kódrészletben?",
+    code: "var xhr = new ??? ();\n...\nxhr.open(\"POST\",\"feldolgoz.php\", true);",
+    opts: ["XMLHttpsRequest", "XMLHttpResponse", "XMLHttpsResponse", "XMLHttpRequest"],
+    ans: 3,
+    exp: "A helyes osztálynév: XMLHttpRequest. A JavaScript érzékeny a kis- és nagybetűkre, a többi opcióban elírás szerepel (pl. plusz 's' betű vagy 'Response' végződés)."
+  },
+  {
+    q: "Melyik JavaScript teszt-keretrendszer a felsoroltak közül?",
+    opts: ["Axios", "ESLint", "Node.js", "Jest"],
+    ans: 3,
+    exp: "A Jest egy teszt-keretrendszer. Az Axios egy HTTP kliens (kérésekhez), az ESLint a kód stílusát és hibáit ellenőrzi (linter), a Node.js pedig a JavaScript futtatókörnyezet."
+  },
+  {
+    q: "A következő git parancsban melyik paraméter hiányozhat a kérdőjelek helyén?\nA parancs a távoli remote nevű tároló repository kapcsolatát törli.\ngit remote ??? origin",
+    opts: ["clear", "delete", "erase", "remove"],
+    ans: 3,
+    exp: "A távoli kapcsolat eltávolítására a 'remove' (vagy 'rm') kulcsszó szolgál a Git-ben. A 'delete' ágak törlésére, a 'clear' pedig a képernyő tisztítására használatos."
+  },
+  {
+    q: "Az Angular JavaScript frontend keretrendszert ki fejleszti?",
+    opts: ["Amazon", "Facebook", "Google", "Apple"],
+    ans: 2,
+    exp: "Az Angular-t a Google fejleszti és tartja karban. A Facebook a React keretrendszer mögött áll."
+  },
+  {
+    q: "Melyik git paranccsal tudunk az issue-68 nevű meglévő ágba (branch) váltani?",
+    opts: ["git load issue-68", "git checkout issue-68", "git open issue-68", "git switch issue-68"],
+    ans: 3,
+    exp: "A modern Git-ben a 'switch' a dedikált parancs az ágak közötti váltásra. Bár a 'checkout' is képes erre, a 'switch' biztonságosabb és egyértelműbb."
+  },
+  {
+    q: "Mit kell írni a kérdőjelek (???) helyére a JavaScript függvényben, hogy az arab számot római számra váltó függvény helyesen működjön?",
+    code: "function arabToRoman(number)\n{\n    let dec = [1,4,5,9,10,40,50,90,100,400,500,900,1000]\n    let rom = ['I','IV','V','IX','X','XL','L','XC','C','CD','D','CM','M']\n    let i = rom.lenght - 1\n    let roman = ''\n    while (number > 0) {\n        let x = Math.floor(number / dec[i])\n        number = number % dec[i]\n        while ( ??? ) roman = roman + rom[i]\n        i--\n    }\n    return roman\n}",
+    opts: ["i > 0", "i >= 0", "x++", "x--"],
+    ans: 3,
+    exp: "Az 'x' változó tárolja, hányszor fér bele az aktuális római szám az értékbe. Az 'x--' biztosítja, hogy a belső ciklus pontosan ennyiszer fűzze hozzá a karaktert a stringhez."
+  },
+  {
+    q: "Melyik kulcsszóval tudjuk meghatározni a megjelenő eredménysorok számát egy MySQL lekérdezésben?",
+    opts: ["TOP", "LIMIT", "REDUCE", "NUMBER OF"],
+    ans: 1,
+    exp: "MySQL-ben a LIMIT záradékot használjuk az eredmények korlátozására. A TOP kulcsszó a T-SQL-ben (Microsoft SQL Server) tölti be ugyanezt a szerepet."
+  },
+  {
+    q: "Melyik JavaScript frontend keretrendszer a felsoroltak közül?",
+    opts: ["React", "Swing", "Axios", "Mongoose"],
+    ans: 0,
+    exp: "A React egy frontend UI-könyvtár/keretrendszer. Az Axios és a Mongoose kiegészítő könyvtárak (HTTP, illetve adatbázis modellezéshez), a Swing pedig nem JavaScript technológia."
+  },
+  {
+    q: "Melyik tiszta kód alapelvhez kapcsolható a következő leírás?\nMinden osztály legyen helyettesíthető a leszármazott osztályával anélkül, hogy a program helyes működése megváltozna.",
+    opts: ["Huffman helyettesítési elv", "Liskov helyettesítési elv", "Karpinski helyettesítési elv", "Turing helyettesítési elv"],
+    ans: 1,
+    exp: "Ez a Liskov Substitution Principle (LSP). A Huffman kódolás egy tömörítési algoritmus, Turing pedig a modern számítástechnika atyja, de nem az ő neve fűződik ehhez az elvhez."
+  },
+  {
+    q: "Melyik SQL záradék hiányozhat a kérdőjelek (???) helyén?",
+    code: "UPDATE myTable SET c=c+1 ??? a=1;",
+    opts: ["FROM", "WHEN", "WHERE", "IF"],
+    ans: 2,
+    exp: "A WHERE záradékkal határozzuk meg a módosítás feltételét. Ha elhagynánk, a parancs a tábla összes sorát frissítené, ami veszélyes művelet."
+  },
+  {
+    q: "Melyik JavaScript függvényhívás tér vissza igaz értékkel a felsoroltak közül?",
+    code: "function foo3(str1, str2) {\n    return str1.lenght == str2.lenght && (str1 + str1).indexOf(str2) != -1\n}",
+    opts: ["foo3('RSB', 'SBS')", "foo3('BMI', 'IBM')", "foo3('ABC', 'CBA')", "foo3('ABC', 'DBA')"],
+    ans: 0,
+    exp: "A függvény azt ellenőrzi, hogy a két szó hossza egyezik-e, és a második szó körkörös eltolása-e az elsőnek. Az 'RSB' + 'RSB' = 'RSBRSB', amiben benne van az 'SBS'."
+  },
+  {
+    q: "Melyik nem megfelelő metódusnév (azonosító) a tiszta kód alapelvei szerint?",
+    opts: ["changeName()", "getName()", "firstName()", "setLastName()"],
+    ans: 2,
+    exp: "A tiszta kód (Clean Code) szerint a metódusnév legyen ige. A 'firstName()' egy főnév, ami inkább egy változó vagy tulajdonság megnevezésére alkalmas."
+  },
+  {
+    q: "Melyik CSS tulajdonság úgynevezett \"shorthand property\" a felsoroltak közül?",
+    opts: ["width", "font-size", "margin-top", "border"],
+    ans: 3,
+    exp: "A 'border' shorthand, mert egyetlen sorban állíthatjuk be vele a szegély vastagságát, stílusát és színét. A 'width' például csak egyetlen konkrét értéket képvisel."
+  },
+  {
+    q: "Melyik angol szakkifejezés tartozik a következő leíráshoz?\nEgy adott osztály örökölhet tulajdonságokat és viselkedésformákat egy másik osztálytól. Az utód osztályában csak az ősosztálytól való eltéréseket kell megadni.",
+    opts: ["late binding", "polymorphism", "inheritance", "encapsulation"],
+    ans: 2,
+    exp: "Az öröklődés angol neve az 'inheritance'. Az encapsulation az egységbe zárást, a polymorphism a többalakúságot, a late binding pedig a késői kötést jelenti."
+  },
+  {
+    q: "Milyen típusú tesztet valósít meg a CyPress-t használó kódrészlet?",
+    code: "describe(\"My First Test\", () => {\n    it(\"Visits the app root url\", () => {\n        cy.visit(\"/\");\n        cy.contains(\"h1\", \"Welcome to Vuetify\");\n    });\n});",
+    opts: ["egységteszt", "integrációs teszt", "felhasználói felület teszt", "manuális teszt"],
+    ans: 2,
+    exp: "A Cypress (cy) egy böngésző alapú automatizációs eszköz. Mivel valódi URL-t látogat meg és a UI-elemeket ellenőrzi, ez egy UI/E2E teszt, nem pedig unit teszt."
+  }
+];
+
+let answered = new Array(qs.length).fill(false);
+let correct = 0, wrong = 0;
+
+function updateScore() {
+  const rem = qs.length - correct - wrong;
+  document.getElementById('sc-ok').textContent = correct + ' helyes';
+  document.getElementById('sc-no').textContent = wrong + ' helytelen';
+  document.getElementById('sc-rem').textContent = rem + ' maradt';
+  document.getElementById('prog').style.width = ((correct+wrong)/qs.length*100) + '%';
+  if (correct + wrong === qs.length) {
+    const banner = document.getElementById('result-banner');
+    banner.style.display = 'block';
+    const pct = Math.round(correct/qs.length*100);
+    let title, sub;
+    if (pct == 100) { title = '🎉 Kiváló! ' + correct + '/20'; sub = 'Tökéletes eredmény!'; }
+    else if (pct >= 90) { title = '🎉 Kiváló! ' + correct + '/20'; sub = 'Szinte tökéletes eredmény!'; }
+    else if (pct >= 70) { title = '👍 Jó munka! ' + correct + '/20'; sub = 'Szilárd tudás, de van még hova fejlődni.'; }
+    else if (pct >= 50) { title = '😊 Megfelelt: ' + correct + '/20'; sub = 'Az alapok megvannak, de érdemes átismételni.'; }
+    else { title = '📚 ' + correct + '/20 — Tanulj még!'; sub = 'Nézd át a magyarázatokat és próbáld újra.'; }
+    document.getElementById('result-title').textContent = title;
+    document.getElementById('result-sub').textContent = sub;
+    banner.scrollIntoView({behavior:'smooth', block:'center'});
+  }
+}
+
+function render() {
+  const list = document.getElementById('qlist');
+  list.innerHTML = '';
+  qs.forEach((q, qi) => {
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    let codeHtml = q.code ? `<div class="q-code">${q.code.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : '';
+    card.innerHTML = `
+      <div class="q-header">
+        <span class="q-num">${qi+1}.</span>
+        <span class="q-text">${q.q.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</span>
+      </div>
+      ${codeHtml}
+      <div class="options" id="opts-${qi}"></div>
+      <div class="explanation" id="exp-${qi}">${q.exp}</div>
+    `;
+    list.appendChild(card);
+    const optsDiv = card.querySelector('#opts-'+qi);
+    q.opts.forEach((opt, oi) => {
+      const btn = document.createElement('div');
+      btn.className = 'opt';
+      btn.innerHTML = `<span class="opt-icon" id="icon-${qi}-${oi}">○</span><span>${opt.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</span>`;
+      btn.onclick = () => pick(qi, oi);
+      optsDiv.appendChild(btn);
+    });
+  });
+}
+
+function pick(qi, oi) {
+  if (answered[qi]) return;
+  answered[qi] = true;
+  const q = qs[qi];
+  const optsDiv = document.getElementById('opts-'+qi);
+  const opts = optsDiv.querySelectorAll('.opt');
+  opts.forEach(o => o.classList.add('locked'));
+  const chosen = opts[oi];
+  const correctOpt = opts[q.ans];
+  if (oi === q.ans) {
+    chosen.classList.add('correct');
+    chosen.querySelector('.opt-icon').textContent = '✓';
+    correct++;
+  } else {
+    chosen.classList.add('wrong');
+    chosen.querySelector('.opt-icon').textContent = '✗';
+    correctOpt.classList.add('reveal');
+    correctOpt.querySelector('.opt-icon').textContent = '✓';
+    wrong++;
+  }
+  document.getElementById('exp-'+qi).classList.add('show');
+  updateScore();
+}
+
+function restart() {
+  answered = new Array(qs.length).fill(false);
+  correct = 0; wrong = 0;
+  document.getElementById('result-banner').style.display = 'none';
+  updateScore();
+  render();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+render();
+updateScore();
+</script>
